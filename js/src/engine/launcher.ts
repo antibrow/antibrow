@@ -10,6 +10,8 @@ import { personaToFpConfig, API_LOG_FILE, type FpConfigSettings, type Persona } 
 import { writeWindowIcon } from './icon'
 import { readProfileMeta } from './profile-dir'
 import { killPidTree } from './reaper'
+import { assertProxyRouting, normalizeRouteEntries } from './route-rules'
+import { startSplitProxy } from './split-proxy'
 
 /** Portable passkey store, kept at the profile root so exports carry it. */
 export const PASSKEYS_FILE = 'passkeys.json'
@@ -23,6 +25,10 @@ export interface KernelLaunchOptions extends Omit<FpConfigSettings, 'apiLogPath'
   timezone: string
   publicIp?: string
   proxyUrl?: string
+  /** Hosts that skip the proxy. Ignored without `proxyUrl`. */
+  proxyBypass?: string[]
+  /** Hosts sent through a second proxy instead of `proxyUrl`; both must be http(s). */
+  splitProxy?: SplitProxyOption
   /** Signed license token. */
   licenseToken: string
   /** Per-profile encryption key, when this profile was created under one. */
@@ -714,9 +720,34 @@ export function resolveDisplayLabel(profileDir: string, label?: string): string 
   return label || readProfileMeta(profileDir)?.name || path.basename(profileDir)
 }
 
+export interface SplitProxyOption {
+  url: string
+  hosts: string[]
+}
+
+type ProxyRouting = Pick<KernelLaunchOptions, 'proxyUrl' | 'proxyBypass' | 'splitProxy'>
+
+export { assertProxyRouting }
+
+/** The proxy switches for a launch, plus the local forwarder to stop afterwards. */
+export async function proxyLaunchArgs(opts: ProxyRouting): Promise<{ args: string[]; close?: () => void }> {
+  assertProxyRouting(opts)
+  if (!opts.proxyUrl) return { args: [] }
+  const splitHosts = normalizeRouteEntries(opts.splitProxy?.hosts ?? [])
+  if (splitHosts.length && opts.splitProxy) {
+    const fwd = await startSplitProxy({ main: opts.proxyUrl, split: opts.splitProxy.url, hosts: splitHosts })
+    return { args: [`--proxy-server=http://127.0.0.1:${fwd.port}`], close: fwd.close }
+  }
+  const args = [`--proxy-server=${opts.proxyUrl}`]
+  const bypass = normalizeRouteEntries(opts.proxyBypass ?? [])
+  if (bypass.length) args.push(`--proxy-bypass-list=${bypass.join(';')}`)
+  return { args }
+}
+
 /** Launch the kernel with the given persona and connect Playwright over CDP. */
 export async function launchKernel(opts: KernelLaunchOptions): Promise<KernelSession> {
   const { exePath, profileDir, persona, timezone, publicIp, proxyUrl, licenseToken, onProgress } = opts
+  assertProxyRouting(opts)
 
   const userDataDir = path.join(profileDir, 'user-data')
   fs.mkdirSync(userDataDir, { recursive: true })
@@ -775,7 +806,9 @@ export async function launchKernel(opts: KernelLaunchOptions): Promise<KernelSes
     // ANTIBROW_PROXY_AUTH=extension restores the older path for troubleshooting.
     const legacyAuth = process.env.ANTIBROW_PROXY_AUTH === 'extension'
     if (!legacyAuth) {
-      args.push(`--proxy-server=${proxyUrl}`)
+      const routed = await proxyLaunchArgs({ proxyUrl, proxyBypass: opts.proxyBypass, splitProxy: opts.splitProxy })
+      args.push(...routed.args)
+      localProxyClose = routed.close
     } else {
       try {
         const u = new URL(proxyUrl)
@@ -863,7 +896,16 @@ export async function launchKernel(opts: KernelLaunchOptions): Promise<KernelSes
     }
   }
 
-  const { child, exit, wsEndpoint } = await retryKernelStart(startOnce)
+  let started: Awaited<ReturnType<typeof startOnce>>
+  try {
+    started = await retryKernelStart(startOnce)
+  } catch (e) {
+    localProxyClose?.()
+    throw e
+  }
+  const { child, exit, wsEndpoint } = started
+  // A window closed by hand never reaches close(); the forwarder goes with the process.
+  if (localProxyClose) exit.onExit(localProxyClose)
 
   onProgress?.(`Connecting Playwright over CDP to ${wsEndpoint}`)
   // Without noDefaults Playwright reroutes every download into a temp folder

@@ -103,6 +103,8 @@ export function buildOpenProfileOptions(input: BuildOpenProfileOptionsInput): Op
     licenseToken,
     proxyUrl,
     getProxyUrl,
+    proxyBypass: options.proxyBypass,
+    splitProxy: options.splitProxy ? { url: options.splitProxy.proxy, hosts: options.splitProxy.hosts } : undefined,
     archiveGetUrl: archive.downloadUrl,
     archiveVersion: archive.version,
     // Presence decides whether an upload happens; the URL itself is signed

@@ -22,7 +22,8 @@ import { assertPersonaOs, personaHostWarnings, loadOrGeneratePersona, readPerson
 import { fetchRealDevice } from './devices'
 import { lookupDirectGeo, lookupProxyGeo, type ProxyGeo } from './geoip'
 import { getLicenseToken } from './license'
-import { assertProfileNotInUse, launchKernel, type KernelSession } from './launcher'
+import { assertProxyRouting } from './route-rules'
+import { assertProfileNotInUse, launchKernel, type KernelSession, type SplitProxyOption } from './launcher'
 import { hasSavedTabsSnapshot, restoreSavedTabs, snapshotSavedTabs } from './saved-tabs'
 import {
   downloadProfileCache,
@@ -40,6 +41,7 @@ import { fetchProfileCryptKey, resolveCryptKey } from './crypt-key'
 export { KERNEL_VERSIONS, DEFAULT_KERNEL_VERSION, defaultKernelVersion, ensureKernel, isKernelInstalled, findKernelVersion, findKernelVersionStrict, normalizeKernelVersion, migrateLegacyKernelDirs, listInstalledKernels, kernelDirSize, deleteKernel, kernelDir, kernelAvailableOnPlatform, kernelsForPlatform, allKernelVersions, registerKernelVersions, fetchRemoteKernelVersions, refreshKernelVersions, loadCachedKernelVersions, assertTrustedKernelUrl, UntrustedKernelSourceError, KERNEL_MANIFEST_URL, KERNEL_MANIFEST_TTL_MS, KERNEL_VERSION_CACHE_FILE, currentPlatform, installedKernelBuild, writeInstalledKernelBuild, kernelUpdateStatus, installedKernelUpdates, newerKernelThan, kernelSupportsAndroid, kernelReadsAppLocaleFromConfig, kernelVersionAtLeast, androidCapableKernels, resolveAndroidKernel, ANDROID_MIN_KERNEL_VERSION, APP_LOCALE_MIN_KERNEL_VERSION, APP_LOCALE_MIN_KERNEL_BUILD } from './downloader'
 export type { KernelVersion, KernelUpdateStatus, NewerKernel } from './downloader'
 export type { KernelSession as EngineSession } from './launcher'
+export type { SplitProxyOption } from './launcher'
 export { downloadProfileCache, uploadProfileCache, packProfileCache, packProfileCacheWithReport, lastProfilePackReport, unpackProfileCache, exportProfileArchive, importProfileArchive, PROFILE_ARCHIVE_EXT, ARCHIVE_VERSION_FILE, readArchiveVersion, writeArchiveVersion, clearArchiveVersion, normalizeArchiveVersion } from './profile-cache'
 export type { ProfilePackReport, ProfilePackResult } from './profile-cache'
 export type { PortableProfileMeta, ImportedProfileMeta } from './profile-cache'
@@ -88,6 +90,10 @@ export interface OpenProfileOptions {
    *  many minutes downloading a kernel before the browser exists - one taken
    *  before that download can be dead by the time it is used. */
   getProxyUrl?: () => Promise<string | undefined>
+  /** Hosts that skip the proxy. Ignored without a proxy. */
+  proxyBypass?: string[]
+  /** Hosts sent through a second http(s) proxy instead of the main one. */
+  splitProxy?: SplitProxyOption
   headless?: boolean
   /** Whether the new window takes focus. Default true. */
   focusWindow?: boolean
@@ -430,6 +436,9 @@ export async function reconcileKernelVersion(opts: {
 export const DEFAULT_LAUNCH_TIMEOUT_MS = 120_000
 
 export async function openProfile(opts: OpenProfileOptions): Promise<OpenedProfile> {
+  // Before the kernel download, geo lookups and license call, not after them.
+  // A minted proxy (getProxyUrl) is a relay, which cannot carry a split.
+  assertProxyRouting({ ...opts, proxyUrl: opts.getProxyUrl ? 'relay://pending' : opts.proxyUrl })
   const budget = new Deadline(opts.timeoutMs ?? DEFAULT_LAUNCH_TIMEOUT_MS)
   // Published for the whole call, so every HTTP request inside shrinks to fit
   // what is left rather than each carrying its own unrelated timeout.
@@ -634,6 +643,8 @@ async function openProfileWithin(opts: OpenProfileOptions, budget: Deadline): Pr
     timezone,
     publicIp,
     proxyUrl,
+    proxyBypass: opts.proxyBypass,
+    splitProxy: opts.splitProxy,
     licenseToken,
     cryptKey,
     label: opts.label ?? resolved.name,

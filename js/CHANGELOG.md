@@ -4,6 +4,13 @@ All notable changes to the `anti-detect-browser` Node SDK. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.4.0] - 2026-12-09
+
+### Added
+
+- `launch()`, `openProfile()` and the MCP `launch_browser` tool take `proxyBypass` (hosts that connect directly) and `splitProxy` (hosts sent through a second proxy). Entries use the Chromium bypass syntax; `isValidRouteEntry()` and `normalizeRouteEntries()` check them. `ProfileConfig` carries both fields.
+- `splitProxy` needs the main and the second proxy to be http or https; any other combination throws before the browser starts. The two options cannot be combined.
+
 ## [3.3.0] - 2026-11-19
 
 ### Added

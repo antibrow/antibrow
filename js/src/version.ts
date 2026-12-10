@@ -1,7 +1,7 @@
 import { effectiveServerConfig } from './server-config'
 
 /** Version gate: the client reads a static policy manifest and decides locally. */
-export const SDK_VERSION = '3.3.0'
+export const SDK_VERSION = '3.4.0'
 
 export interface VersionCheckResult {
   status: 'ok' | 'recommended' | 'required'

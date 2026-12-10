@@ -225,6 +225,7 @@ export type {
 } from './recipe/types'
 
 export { managedProxyDisplayName, managedProxyShortId } from './proxy-display'
+export { isValidRouteEntry, normalizeRouteEntries } from './engine/route-rules'
 export { profile, ProfileHandle, type ProfileOptions, type SessionOptions } from './profile-handle'
 export type { ProxyInput, ProxyBinding } from './proxy-binding'
 export type {

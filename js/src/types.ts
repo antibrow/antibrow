@@ -88,6 +88,10 @@ export interface LaunchOptions {
    * requests). Applies only when the profile is first created.
    */
   realFingerprint?: boolean
+  /** Hosts that skip the proxy (`example.com`, `*.example.com`, `10.0.0.0/8`, `<local>`). */
+  proxyBypass?: string[]
+  /** Hosts sent through a second proxy instead of the main one. Both proxies must be http or https. */
+  splitProxy?: { proxy: string; hosts: string[] }
   /** Turn off this profile's Canvas and WebGL noise. */
   canvasNoise?: boolean
   /** Log the fingerprint APIs pages touch to `<profileDir>/fp-api-log.jsonl`. */
@@ -200,6 +204,10 @@ export interface ProfileConfig {
    *  machine that has never opened the profile still has to know which kernel
    *  it runs, before any persona has been pulled down there. */
   kernelVersion?: string
+  /** Hosts that skip the proxy. */
+  proxyBypass?: string[]
+  /** Hosts sent through a second proxy from the proxy list. */
+  splitProxy?: { proxy: SyncedProxyRef; hosts: string[] } | null
 }
 
 /** Wire shape returned by the profile sync endpoints. */

@@ -134,3 +134,21 @@ describe('per-profile kernel switches reach the engine', () => {
     expect(built.hardware).toBe('host')
   })
 })
+
+describe('launch options carry proxy routing to the engine', () => {
+  const input = (options: Record<string, unknown>) => ({
+    profileName: 'p', licenseToken: 'tok', archive: {}, temporary: false, licenseSync: false,
+    proxyUrl: 'http://u:p@h:1', options: { profile: 'p', ...options },
+  })
+
+  it('maps splitProxy.proxy onto the engine url field', () => {
+    const built = buildOpenProfileOptions(input({ splitProxy: { proxy: 'http://u2:p2@h2:2', hosts: ['a.com'] } }))
+    expect(built.splitProxy).toEqual({ url: 'http://u2:p2@h2:2', hosts: ['a.com'] })
+  })
+
+  it('forwards a bypass list', () => {
+    const built = buildOpenProfileOptions(input({ proxyBypass: ['a.com'] }))
+    expect(built.proxyBypass).toEqual(['a.com'])
+    expect(built.splitProxy).toBeUndefined()
+  })
+})

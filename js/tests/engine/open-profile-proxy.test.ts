@@ -88,3 +88,35 @@ describe('openProfile proxy resolution', () => {
     expect(launchSpy.mock.calls[0][0].proxyUrl).toBeUndefined()
   })
 })
+
+describe('openProfile proxy routing', () => {
+  it('forwards routing options to the kernel and probes geo through the main proxy', async () => {
+    const geoip = await import('../../src/engine/geoip')
+    const spy = vi.spyOn(geoip, 'lookupProxyGeo')
+    const splitProxy = { url: 'http://u2:p2@h2:2', hosts: ['a.com'] }
+    await openProfile({ ...base(), proxyUrl: 'http://u:p@host:8080', splitProxy })
+    expect(launchSpy.mock.calls[0][0]).toMatchObject({ proxyUrl: 'http://u:p@host:8080', splitProxy })
+    expect(spy.mock.calls[0]?.[0]).toBe('http://u:p@host:8080')
+  })
+
+  it('forwards a bypass list', async () => {
+    await openProfile({ ...base(), proxyUrl: 'http://u:p@host:8080', proxyBypass: ['a.com'] })
+    expect(launchSpy.mock.calls[0][0].proxyBypass).toEqual(['a.com'])
+  })
+})
+
+describe('openProfile routing is checked before any slow work', () => {
+  it('refuses an impossible split before the kernel is fetched', async () => {
+    await expect(openProfile({ ...base(), proxyUrl: 'socks5://u:p@host:1080', splitProxy: { url: 'http://h2:2', hosts: ['a.com'] } }))
+      .rejects.toThrow('split proxy requires http or https proxies')
+    expect(order).not.toContain('kernel')
+  })
+
+  it('refuses a split on a managed proxy before the kernel is fetched', async () => {
+    const getProxyUrl = vi.fn(async () => 'relay://px1:tkt@proxy.antibrow.com')
+    await expect(openProfile({ ...base(), getProxyUrl, splitProxy: { url: 'http://h2:2', hosts: ['a.com'] } }))
+      .rejects.toThrow('split proxy requires http or https proxies')
+    expect(order).not.toContain('kernel')
+    expect(getProxyUrl).not.toHaveBeenCalled()
+  })
+})

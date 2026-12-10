@@ -39,6 +39,13 @@ export const profileConfigSchema = z.object({
   // has never opened it has no kernel at all: the picker renders blank and the
   // launch silently falls back to the default kernel.
   kernelVersion: z.string().max(16).optional(),
+  // Per-domain routing. A client that ignores splitProxy sends those hosts
+  // through the main proxy, so split hosts must never be stored in proxyBypass.
+  proxyBypass: z.array(z.string().max(253)).max(200).optional(),
+  splitProxy: z.object({
+    proxy: syncedProxyRefSchema,
+    hosts: z.array(z.string().max(253)).min(1).max(200),
+  }).nullable().optional(),
 })
 
 export type ProfileConfig = z.infer<typeof profileConfigSchema>
