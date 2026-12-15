@@ -195,6 +195,12 @@ export interface Persona {
   hostScreen?: boolean
   androidModel?: string
   androidOsMajor?: number
+  /**
+   * Generated Windows only: UA-CH platformVersion. Absent means '15.0.0', what
+   * every profile created before this field reports, so their identity does
+   * not change under them.
+   */
+  windowsPlatformVersion?: string
   captured?: CapturedFacts
 }
 
@@ -336,8 +342,15 @@ export function generatePersona(chromeMajor = 149, kernelVersion = '149', init?:
   const persona = generateDesktopPersona(chromeMajor, kernelVersion, scale === 'host' ? undefined : scale)
   if (init?.hardware === 'host') persona.hardware = 'host'
   if (scale === 'host') persona.hostScreen = true
+  persona.windowsPlatformVersion = WINDOWS_PLATFORM_VERSION
   return persona
 }
+
+/**
+ * Windows 11 24H2 and 25H2 (builds 26100/26200) report 19.0.0; 23H2 reported
+ * 15.0.0. Real Chrome 158 on an up to date Windows 11 machine sends 19.0.0.
+ */
+const WINDOWS_PLATFORM_VERSION = '19.0.0'
 
 function generateDesktopPersona(chromeMajor: number, kernelVersion: string, scale?: 100 | 125 | 150): Persona {
   const [screenW, screenH, devicePixelRatio] = pickScreen(scale)
@@ -971,7 +984,7 @@ export function personaToFpConfig(
       }
     : {
         platform: 'Windows',
-        platformVersion: '15.0.0',
+        platformVersion: persona.windowsPlatformVersion ?? '15.0.0',
         architecture: 'x86',
         bitness: '64',
         wow64: false,

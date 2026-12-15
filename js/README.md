@@ -90,7 +90,7 @@ await same.launch()                       // same exit IP, timezone and geo
 
 `p.launch()` resolves to `{ browser, context, page, profileDir }` — `context` and `page` are the real Playwright objects.
 
-Pass `os: 'macos'` to `launch()` for a new profile's desktop OS (`'windows'` is the default). `'macos'` uses the Mac's own hardware and is meant for Mac hosts; elsewhere it launches with a warning.
+Pass `os` to `launch()` for a new profile's desktop OS. On a Mac the default is `'macos'` (unless `hardware` or `screenScale` is given), elsewhere `'windows'`. `'macos'` uses the Mac's own hardware and is meant for Mac hosts; elsewhere it launches with a warning. Pass `os: 'windows'` on a Mac to keep the old behavior.
 
 Pass `hardware` to `launch()` for a new Windows profile's desktop hardware: `'host'` uses this computer's own hardware (the default on Windows), `'generated'` invents it. Host-hardware profiles on one computer share its GPU, screen and fonts.
 

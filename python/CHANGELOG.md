@@ -4,6 +4,12 @@ All notable changes to the `antibrow` Python SDK. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-15
+
+### Changed
+
+- On a Mac, a new profile created without `os` is now a macOS profile instead of a Windows one. Passing `hardware` still gives a Windows profile. Pass `os="windows"` to keep the old default. Existing profiles are not affected.
+
 ## [1.2.1] - 2026-11-19
 
 ### Added

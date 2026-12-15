@@ -172,6 +172,8 @@ def _persona_to_manifest(persona: Persona) -> Dict[str, Any]:
         out["android_model"] = persona.android_model
     if persona.android_os_major is not None:
         out["android_os_major"] = persona.android_os_major
+    if persona.windows_platform_version:
+        out["windows_platform_version"] = persona.windows_platform_version
     if persona.captured is not None:
         out["captured"] = _captured_to_manifest(persona.captured)
     return out
@@ -726,6 +728,12 @@ def _manifest_to_persona(entry: Dict[str, Any], kernel_version: str) -> Persona:
     android_os_major = entry.get("android_os_major")
     if isinstance(android_os_major, int) and not isinstance(android_os_major, bool):
         persona.android_os_major = android_os_major
+    # Not inherited from the fresh base: an archive without it predates the
+    # field and keeps reporting what it always did (15.0.0).
+    persona.windows_platform_version = None
+    windows_platform_version = entry.get("windows_platform_version")
+    if isinstance(windows_platform_version, str) and windows_platform_version:
+        persona.windows_platform_version = windows_platform_version
     captured = entry.get("captured")
     if isinstance(captured, dict):
         persona.captured = _manifest_to_captured(captured)

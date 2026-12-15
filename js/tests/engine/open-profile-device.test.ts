@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('resolvePersonaInit', () => {
   it('returns nothing for a plain desktop launch', async () => {
-    const init = await resolvePersonaInit(tmpProfile(), {})
+    const init = await resolvePersonaInit(tmpProfile(), {}, 'linux')
     expect(init).toBeUndefined()
   })
 

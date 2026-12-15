@@ -370,8 +370,22 @@ def test_new_windows_profile_on_a_windows_host_uses_host_hardware(tmp_path, fake
 
 def test_new_windows_profile_off_windows_has_no_hardware_key(tmp_path, fake_kernel, fake_license, monkeypatch):
     monkeypatch.setattr(B._kernel, "current_platform", lambda: "darwin")
-    plan = plan_for(tmp_path)
+    plan = plan_for(tmp_path, os="windows")
     assert "hardware" not in json.loads((plan.profile_dir / "persona.json").read_text())
+
+
+def test_new_profile_on_a_mac_defaults_to_macos(tmp_path, fake_kernel, fake_license, monkeypatch):
+    monkeypatch.setattr(B._kernel, "current_platform", lambda: "darwin")
+    plan = plan_for(tmp_path)
+    persona = json.loads((plan.profile_dir / "persona.json").read_text())
+    assert persona["os"] == "macos"
+    assert plan.warnings == []
+
+
+def test_explicit_hardware_on_a_mac_keeps_windows(tmp_path, fake_kernel, fake_license, monkeypatch):
+    monkeypatch.setattr(B._kernel, "current_platform", lambda: "darwin")
+    plan = plan_for(tmp_path, hardware="generated")
+    assert json.loads((plan.profile_dir / "persona.json").read_text()).get("os") != "macos"
 
 
 def test_generated_hardware_is_honoured_on_a_windows_host(tmp_path, fake_kernel, fake_license, monkeypatch):

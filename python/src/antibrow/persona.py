@@ -46,6 +46,10 @@ _MAC_UA_PREFIX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/53
 #: sit at 15-16.
 ANDROID_OS_MAJORS: Sequence[int] = (13, 14, 15, 16)
 
+#: Windows 11 24H2 and 25H2 (builds 26100/26200) report 19.0.0; 23H2 reported
+#: 15.0.0. Real Chrome 158 on an up to date Windows 11 machine sends 19.0.0.
+WINDOWS_PLATFORM_VERSION = "19.0.0"
+
 #: (unmaskedVendor, unmaskedRenderer) pairs. Mainstream Windows GPUs; the vendor
 #: string always agrees with the renderer string, which is what CreepJS-style
 #: consistency checks look at.
@@ -248,6 +252,9 @@ class Persona:
     host_screen: bool = False
     android_model: Optional[str] = None
     android_os_major: Optional[int] = None
+    #: Generated Windows only: UA-CH platformVersion. Absent means "15.0.0",
+    #: what every profile created before this field reports.
+    windows_platform_version: Optional[str] = None
     captured: Optional[CapturedFacts] = None
 
     def to_dict(self) -> Dict[str, Any]:
@@ -271,6 +278,8 @@ class Persona:
             out["androidModel"] = self.android_model
         if self.android_os_major is not None:
             out["androidOsMajor"] = self.android_os_major
+        if self.windows_platform_version:
+            out["windowsPlatformVersion"] = self.windows_platform_version
         if self.captured is not None:
             out["captured"] = self.captured.to_dict()
         return out
@@ -301,6 +310,8 @@ class Persona:
             kwargs["android_model"] = data["androidModel"]
         if "androidOsMajor" in data:
             kwargs["android_os_major"] = data["androidOsMajor"]
+        if isinstance(data.get("windowsPlatformVersion"), str) and data["windowsPlatformVersion"]:
+            kwargs["windows_platform_version"] = data["windowsPlatformVersion"]
         captured = data.get("captured")
         if isinstance(captured, dict):
             kwargs["captured"] = CapturedFacts.from_dict(captured)
@@ -606,6 +617,7 @@ def generate_persona(
             persona.hardware = "host"
         if screen_scale == "host":
             persona.host_screen = True
+        persona.windows_platform_version = WINDOWS_PLATFORM_VERSION
         return persona
 
     persona = _generate_desktop_persona(chrome_major, kernel_version, rng)
@@ -1385,7 +1397,7 @@ def persona_to_fp_config(
     else:
         ua_data = {
             "platform": "Windows",
-            "platformVersion": "15.0.0",
+            "platformVersion": persona.windows_platform_version or "15.0.0",
             "architecture": "x86",
             "bitness": "64",
             "wow64": False,

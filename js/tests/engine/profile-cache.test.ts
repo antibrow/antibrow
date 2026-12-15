@@ -575,12 +575,26 @@ describe('importProfileArchive - launcher format (.fpprofile)', () => {
     // for that key - exactly the leak this test guards against.
     expect((cfg.navigator as Record<string, unknown>).uaData).toEqual({
       platform: 'Windows', // UA-CH naming, not navigator.platform's "Win32"
-      platformVersion: '15.0.0',
+      platformVersion: '19.0.0', // current Windows 11 (24H2/25H2)
       architecture: 'x86', // UA-CH reports x86 even on x64 hardware
       bitness: '64',
       wow64: false,
       model: '',
     })
+  })
+
+  it('keeps profiles created before windowsPlatformVersion on 15.0.0', () => {
+    const fresh = generatePersona(150, '150.0.0.0')
+    expect(fresh.windowsPlatformVersion).toBe('19.0.0')
+    const { windowsPlatformVersion: _drop, ...old } = fresh
+    const uaData = (c: ReturnType<typeof personaToFpConfig>) => (c.navigator as Record<string, Record<string, unknown>>).uaData
+    expect(uaData(personaToFpConfig(old, { label: 'x', timezone: 'UTC' })).platformVersion).toBe('15.0.0')
+    // An archive without the field (every launcher archive so far) imports as an old profile.
+    const dir = tmp('fpp-pv-')
+    importProfileArchive(launcherArchive(), dir)
+    const imported = JSON.parse(fs.readFileSync(path.join(dir, 'persona.json'), 'utf8')) as Persona
+    expect(imported.windowsPlatformVersion).toBeUndefined()
+    expect(uaData(personaToFpConfig(imported, { label: 'x', timezone: 'UTC' })).platformVersion).toBe('15.0.0')
   })
 
   it('derives the WebGPU identity from the WebGL renderer', () => {

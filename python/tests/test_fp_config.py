@@ -40,7 +40,7 @@ def test_navigator_block_agrees_with_the_persona():
     assert navigator["hardwareConcurrency"] == persona.hardware_concurrency
     assert navigator["deviceMemory"] == persona.device_memory
     assert navigator["maxTouchPoints"] == 0  # a desktop with touch points is a tell
-    assert navigator["uaData"]["platformVersion"] == "15.0.0"  # Windows 11
+    assert navigator["uaData"]["platformVersion"] == "19.0.0"  # Windows 11 24H2/25H2
 
 
 def test_ua_data_supplies_the_full_uach_group_so_nothing_falls_back_to_the_real_host():
@@ -49,7 +49,7 @@ def test_ua_data_supplies_the_full_uach_group_so_nothing_falls_back_to_the_real_
     _, config = config_for()
     assert config["navigator"]["uaData"] == {
         "platform": "Windows",  # UA-CH naming, not navigator.platform's "Win32"
-        "platformVersion": "15.0.0",
+        "platformVersion": "19.0.0",
         "architecture": "x86",  # UA-CH reports x86 even on x64 hardware
         "bitness": "64",
         "wow64": False,
@@ -449,3 +449,11 @@ def test_captured_fonts_never_empty_allow():
     # An empty allow switches the kernel back to hiding nothing.
     allow = captured_config_for("darwin", ["Sylfaen", "Ebrima", "MS Gothic"])["fonts"]["allow"]
     assert allow
+
+
+def test_profiles_created_before_windows_platform_version_stay_on_15():
+    persona, _ = config_for()
+    assert persona.windows_platform_version == "19.0.0"
+    persona.windows_platform_version = None
+    _, config = config_for(persona)
+    assert config["navigator"]["uaData"]["platformVersion"] == "15.0.0"

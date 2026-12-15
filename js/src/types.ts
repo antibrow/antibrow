@@ -73,8 +73,9 @@ export interface LaunchOptions {
    */
   deviceType?: 'desktop' | 'android'
   /**
-   * Desktop OS for a new profile. `macos` uses this Mac's own hardware and is
-   * meant for Mac hosts; elsewhere it still launches, with a warning.
+   * Desktop OS for a new profile. Defaults to `macos` on a Mac (unless
+   * `hardware` or `screenScale` is given) and `windows` elsewhere. `macos` uses
+   * this Mac's own hardware; on other hosts it still launches, with a warning.
    */
   os?: 'windows' | 'macos'
   /**

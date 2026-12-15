@@ -716,6 +716,16 @@ def _resolve_persona_init(
     """
     if (directory / PERSONA_FILE).exists():
         return None, None, None, None
+    # Detectors flag a Windows persona on Apple hardware, so a Mac defaults to its own OS.
+    # An explicit hardware asks for a Windows persona.
+    if (
+        os is None
+        and _kernel.current_platform() == "darwin"
+        and device_type != "android"
+        and not real_fingerprint
+        and hardware is None
+    ):
+        os = "macos"
     # A real-device replay brings its own hardware, so it never defaults to the host's.
     wants_windows_desktop = device_type != "android" and os != "macos" and not real_fingerprint
     if hardware is None and wants_windows_desktop and _kernel.current_platform() == "win32":
@@ -1781,9 +1791,10 @@ def launch(
         hardware: Desktop hardware for a new Windows profile: "host" uses this
             computer's own hardware (the default on Windows), "generated" invents
             it. Applies only when the profile is first created.
-        os: Desktop OS for a new profile, "windows" (default) or "macos". "macos"
-            uses this Mac's own hardware; on other hosts it still launches, with a
-            warning in ``session.warnings``.
+        os: Desktop OS for a new profile, "windows" or "macos". Defaults to
+            "macos" on a Mac (unless ``hardware`` is given) and "windows"
+            elsewhere. "macos" uses this Mac's own hardware; on other hosts it
+            still launches, with a warning in ``session.warnings``.
         device_type: Simulate an Android phone instead of a desktop browser.
             Applies only when the profile is first created; an existing
             profile keeps the device type frozen in its own persona.

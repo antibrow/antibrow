@@ -4,6 +4,12 @@ All notable changes to the `anti-detect-browser` Node SDK. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [3.5.0] - 2026-12-15
+
+### Changed
+
+- On a Mac, a new profile created without `os` is now a macOS profile instead of a Windows one. Passing `hardware` or `screenScale` still gives a Windows profile. Pass `os: 'windows'` to keep the old default. Existing profiles are not affected.
+
 ## [3.4.0] - 2026-12-09
 
 ### Added

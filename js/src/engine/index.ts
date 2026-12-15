@@ -210,11 +210,15 @@ export async function resolvePersonaInit(
   hostPlatform: string = process.platform,
 ): Promise<PersonaInit | undefined> {
   if (fs.existsSync(path.join(profileDir, 'persona.json'))) return undefined
-  const wantsWindowsDesktop = opts.deviceType !== 'android' && opts.os !== 'macos' && !opts.realFingerprint
+  // Detectors flag a Windows persona on Apple hardware, so a Mac defaults to its own OS.
+  // An explicit hardware or screen scale asks for a Windows persona.
+  const os = opts.os ?? (hostPlatform === 'darwin' && opts.deviceType !== 'android' && !opts.realFingerprint &&
+    opts.hardware === undefined && opts.screenScale === undefined ? 'macos' : undefined)
+  const wantsWindowsDesktop = opts.deviceType !== 'android' && os !== 'macos' && !opts.realFingerprint
   // A chosen screen scale implies generated hardware, which is the only kind it applies to.
   const hardware = opts.hardware ?? (wantsWindowsDesktop && hostPlatform === 'win32' && opts.screenScale === undefined ? 'host' : undefined)
-  if (!opts.deviceType && !opts.realFingerprint && !opts.os && !hardware && opts.screenScale === undefined) return undefined
-  assertPersonaOs({ deviceType: opts.deviceType, os: opts.os, hardware, screenScale: opts.screenScale }, opts.realFingerprint)
+  if (!opts.deviceType && !opts.realFingerprint && !os && !hardware && opts.screenScale === undefined) return undefined
+  assertPersonaOs({ deviceType: opts.deviceType, os, hardware, screenScale: opts.screenScale }, opts.realFingerprint)
   const device = opts.realFingerprint
     ? await fetchRealDevice({
         os: opts.deviceType === 'android' ? 'android' : 'windows',
@@ -223,7 +227,7 @@ export async function resolvePersonaInit(
         cacheDir: opts.cacheDir,
       })
     : undefined
-  return { deviceType: opts.deviceType, device, os: opts.os, hardware, screenScale: opts.screenScale }
+  return { deviceType: opts.deviceType, device, os, hardware, screenScale: opts.screenScale }
 }
 
 /** An Android config on a pre-mobile kernel is worse than no Android at all. */

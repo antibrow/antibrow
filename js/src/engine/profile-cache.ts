@@ -401,6 +401,7 @@ function personaToLauncher(p: Persona): Record<string, unknown> {
   if (p.hostScreen) out.host_screen = true
   if (p.androidModel) out.android_model = p.androidModel
   if (p.androidOsMajor != null) out.android_os_major = p.androidOsMajor
+  if (p.windowsPlatformVersion) out.windows_platform_version = p.windowsPlatformVersion
   if (p.captured) out.captured = capturedToLauncher(p.captured)
   return out
 }
@@ -626,6 +627,7 @@ interface LauncherPersona {
   host_screen?: boolean
   android_model?: string
   android_os_major?: number
+  windows_platform_version?: string
   captured?: unknown
 }
 
@@ -728,6 +730,10 @@ function launcherPersonaToPersona(lp: LauncherPersona, kernelVersion: string): P
   if (lp.host_screen === true) persona.hostScreen = true
   if (typeof lp.android_model === 'string') persona.androidModel = lp.android_model
   if (typeof lp.android_os_major === 'number') persona.androidOsMajor = lp.android_os_major
+  // Not inherited from the fresh base: an archive without it predates the
+  // field and keeps reporting what it always did (15.0.0).
+  delete persona.windowsPlatformVersion
+  if (typeof lp.windows_platform_version === 'string' && lp.windows_platform_version) persona.windowsPlatformVersion = lp.windows_platform_version
   if (lp.captured && typeof lp.captured === 'object') {
     persona.captured = launcherToCaptured(lp.captured as Record<string, unknown>)
   }

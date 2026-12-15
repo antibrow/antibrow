@@ -164,7 +164,7 @@ Starts the kernel and returns a handle that is ready to drive. Blocking (sync) A
 | `license_token` | `str` | `None` | Use a pre-minted token instead of calling the server. |
 | `license_provider` | `callable` | `None` | Return a token from your own issuer (self-hosted, vault, CI). |
 | `update_kernel` | `bool` | `False` | Check for a newer build of this profile's kernel and install it before launching. |
-| `os` | `"windows" \| "macos"` | `"windows"` | Desktop OS for a new profile. `"macos"` uses the Mac's own hardware and is meant for Mac hosts; elsewhere it launches with a warning. Applies only when the profile is **created**. |
+| `os` | `"windows" \| "macos"` | `"macos"` on a Mac (unless `hardware` is given), else `"windows"` | Desktop OS for a new profile. `"macos"` uses the Mac's own hardware and is meant for Mac hosts; elsewhere it launches with a warning. Applies only when the profile is **created**. |
 | `hardware` | `"host" \| "generated"` | `"host"` on Windows | Desktop hardware for a new Windows profile: `"host"` uses this computer's own hardware (the default on Windows), `"generated"` invents it. Host-hardware profiles on one computer share its GPU, screen and fonts. Applies only when the profile is **created**. |
 | `device_type` | `"desktop" \| "android"` | `"desktop"` | Simulate an Android phone instead of a desktop browser. Applies only when the profile is **created**; see [Android profiles](#android-profiles). |
 | `real_fingerprint` | `bool` | `False` | Draw the identity from the fingerprint library on the server instead of generating one (paid plans). Also creation-time only. |

@@ -106,8 +106,15 @@ describe('resolvePersonaInit hardware default', () => {
 
   it('defaults a new windows desktop profile to host on a win32 host only', async () => {
     expect(await resolvePersonaInit(dir(), {}, 'win32')).toEqual({ deviceType: undefined, device: undefined, os: undefined, hardware: 'host' })
-    expect(await resolvePersonaInit(dir(), {}, 'darwin')).toBeUndefined()
     expect(await resolvePersonaInit(dir(), {}, 'linux')).toBeUndefined()
+  })
+
+  it('defaults a new desktop profile to macos on a darwin host', async () => {
+    expect(await resolvePersonaInit(dir(), {}, 'darwin')).toEqual({ deviceType: undefined, device: undefined, os: 'macos', hardware: undefined, screenScale: undefined })
+    expect((await resolvePersonaInit(dir(), { os: 'windows' }, 'darwin'))?.os).toBe('windows')
+    expect((await resolvePersonaInit(dir(), { hardware: 'generated' }, 'darwin'))?.os).toBeUndefined()
+    expect((await resolvePersonaInit(dir(), { screenScale: 125 }, 'darwin'))?.os).toBeUndefined()
+    expect((await resolvePersonaInit(dir(), { deviceType: 'android' }, 'darwin'))?.os).toBeUndefined()
   })
 
   it('honors an explicit choice', async () => {
